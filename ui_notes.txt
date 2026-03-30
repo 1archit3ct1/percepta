@@ -1,0 +1,20 @@
+Repo 06 UI — Autonomous Video Intelligence
+Reference vs Generated comparison:
+
+MATCH:
+- Warm linen background (#F0EAE2) ✓
+- Dark surface camera tiles (#2A2420) ✓
+- Terracotta/copper detection boxes with labels ✓
+- 2x2 camera grid layout ✓
+- Sidebar with all sections: Cameras, Events, Analytics, Alerts, Settings ✓
+- "Camera Grid" active state with left border accent ✓
+- Live Events table with timestamp, cam, type, confidence ✓
+- 4 stat cards: Active Cameras (4), Events Today (1,247), Inference Latency (99.2ms), Detection Confidence (94.7%) ✓
+- Bottom bar: AUTONOMOUS VIDEO INTELLIGENCE + FPS + GPU UTIL + KAFKA LAG ✓
+- Top bar: VIDEO INTELLIGENCE + date/time + GPU ACTIVE badge + 4 STREAMS badge ✓
+- Wireframe silhouettes: person stick figures, vehicle outlines, bus, cyclist, bag ✓
+- Track ID labels matching reference format ✓
+- IBM Plex Mono for data, Inter for UI ✓
+- Green confidence percentages ✓
+
+Very close match to reference image.

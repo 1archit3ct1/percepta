@@ -1,0 +1,11 @@
+[wsl2]
+memory=24GB
+processors=0
+swap=8GB
+localhostForwarding=true
+kernelCommandLine=systemd.unified_cgroup_hierarchy=1
+
+[experimental]
+sparseVhd=true
+autoMemoryReclaim=gradual
+gpuSupport=true

@@ -1,0 +1,24 @@
+{
+  "project_info": {
+    "title": "Autonomous Video Intelligence Dashboard",
+    "created": 1774900324.190346,
+    "last_updated": 1774900431.21403,
+    "total_slides": 1
+  },
+  "slides": [
+    {
+      "id": "repo06_ui",
+      "state": "edited",
+      "pageNum": 1
+    }
+  ],
+  "outline": [
+    {
+      "id": "repo06_ui",
+      "title": "Autonomous Video Intelligence Dashboard",
+      "summary": "Full dashboard view of the Autonomous Video Intelligence UI, featuring a 2x2 camera grid with sophisticated terracotta wireframe silhouettes, live events table, and statistics cards.",
+      "image_plan": "Use a suitable image if needed",
+      "slide_template_key": ""
+    }
+  ]
+}

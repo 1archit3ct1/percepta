@@ -1,0 +1,98 @@
+[
+  {
+    "id": 1,
+    "name": "wsl_environment",
+    "description": "Create WSL2 GPU environment bootstrap: .wslconfig (24GB RAM, all CPUs, GPU passthrough), setup.sh (CUDA toolkit, Python venv, Node, PyTorch), wsl-launch.ps1 (auto-register distro on login), gpu-check.sh (nvidia-smi + torch.cuda validation).",
+    "depends_on": [],
+    "test_file": "test_01_wsl_environment.py",
+    "output_files": ["wsl/.wslconfig", "wsl/setup.sh", "wsl/wsl-launch.ps1", "wsl/gpu-check.sh", "wsl/register-startup.ps1"]
+  },
+  {
+    "id": 2,
+    "name": "kafka_redis_infra",
+    "description": "Write docker-compose.yml for Kafka (Confluent), Zookeeper, Redis, and TimescaleDB. Include health checks, persistent volumes, and environment variables. Write infra/start.sh and infra/stop.sh convenience scripts.",
+    "depends_on": [1],
+    "test_file": "test_02_kafka_redis_infra.py",
+    "output_files": ["docker-compose.yml", "infra/start.sh", "infra/stop.sh"]
+  },
+  {
+    "id": 3,
+    "name": "video_ingestion",
+    "description": "Implement src/ingestion/ingest.py: reads RTSP streams via GStreamer pipeline, decodes frames to numpy arrays at configurable FPS, publishes raw frame metadata to Kafka topic 'raw-frames'. Include src/ingestion/config.py for stream URL and FPS settings.",
+    "depends_on": [2],
+    "test_file": "test_03_video_ingestion.py",
+    "output_files": ["src/ingestion/ingest.py", "src/ingestion/config.py", "src/ingestion/__init__.py"]
+  },
+  {
+    "id": 4,
+    "name": "object_detection",
+    "description": "Implement src/detection/detector.py: loads YOLOv8 model via Ultralytics, runs TensorRT-optimized inference on frames consumed from Kafka 'raw-frames', publishes detection results (bounding boxes, class, confidence) to Kafka topic 'detections'. Include model download script.",
+    "depends_on": [3],
+    "test_file": "test_04_object_detection.py",
+    "output_files": ["src/detection/detector.py", "src/detection/model_download.sh", "src/detection/__init__.py"]
+  },
+  {
+    "id": 5,
+    "name": "multi_object_tracker",
+    "description": "Implement src/tracking/tracker.py: consumes 'detections' from Kafka, runs ByteTrack multi-object tracking algorithm, assigns persistent track IDs, caches track state in Redis (TTL 60s), publishes track events to Kafka topic 'tracks'.",
+    "depends_on": [4],
+    "test_file": "test_05_multi_object_tracker.py",
+    "output_files": ["src/tracking/tracker.py", "src/tracking/bytetrack.py", "src/tracking/__init__.py"]
+  },
+  {
+    "id": 6,
+    "name": "event_publisher",
+    "description": "Implement src/streaming/event_publisher.py: consumes 'tracks' from Kafka, enriches events with camera metadata and timestamp, writes structured events to TimescaleDB table 'detection_events' via asyncpg. Include schema migration in src/streaming/migrations/001_init.sql.",
+    "depends_on": [5],
+    "test_file": "test_06_event_publisher.py",
+    "output_files": ["src/streaming/event_publisher.py", "src/streaming/migrations/001_init.sql", "src/streaming/__init__.py"]
+  },
+  {
+    "id": 7,
+    "name": "analytics_aggregator",
+    "description": "Implement src/api/analytics.py: queries TimescaleDB for rolling aggregates — events per minute, average confidence per class, FPS per camera, inference latency percentiles (p50/p95/p99). Results cached in Redis with 5s TTL.",
+    "depends_on": [6],
+    "test_file": "test_07_analytics_aggregator.py",
+    "output_files": ["src/api/analytics.py", "src/api/__init__.py"]
+  },
+  {
+    "id": 8,
+    "name": "rest_api_server",
+    "description": "Implement src/api/server.py: FastAPI application with routes matching the button map — GET /api/v1/cameras, /api/v1/events, /api/v1/analytics, /api/v1/system/metrics, /api/v1/streams/count. Include CORS, auth middleware stub, and OpenAPI docs at /docs.",
+    "depends_on": [7],
+    "test_file": "test_08_rest_api_server.py",
+    "output_files": ["src/api/server.py", "src/api/routes/cameras.py", "src/api/routes/events.py", "src/api/routes/analytics.py", "src/api/routes/system.py"]
+  },
+  {
+    "id": 9,
+    "name": "websocket_gateway",
+    "description": "Implement src/api/ws_gateway.py: FastAPI WebSocket endpoint at /ws/events/live. Consumes Kafka 'tracks' topic and fans out to all connected clients in real time. Handles client connect/disconnect gracefully.",
+    "depends_on": [8],
+    "test_file": "test_09_websocket_gateway.py",
+    "output_files": ["src/api/ws_gateway.py"]
+  },
+  {
+    "id": 10,
+    "name": "rtsp_stream_server",
+    "description": "Implement src/streaming/stream_server.py: wraps GStreamer pipeline to re-encode processed frames (with bounding box overlays) as RTSP streams and WebRTC tracks via LiveKit SDK. Exposes stream URLs to the REST API.",
+    "depends_on": [9],
+    "test_file": "test_10_rtsp_stream_server.py",
+    "output_files": ["src/streaming/stream_server.py", "src/streaming/overlay.py"]
+  },
+  {
+    "id": 11,
+    "name": "frontend_dashboard",
+    "description": "Implement src/ui/ React frontend: CameraGrid component (2x2/3x2 toggle), DetectionBox overlay, LiveEventsFeed (WebSocket consumer), StatCards, Sidebar navigation, BottomStatusBar. Uses IBM Plex Mono + Inter fonts. Warm linen/terracotta palette matching the approved UI design.",
+    "depends_on": [10],
+    "test_file": "test_11_frontend_dashboard.py",
+    "output_files": ["src/ui/App.tsx", "src/ui/components/CameraGrid.tsx", "src/ui/components/DetectionBox.tsx", "src/ui/components/LiveEventsFeed.tsx", "src/ui/components/StatCards.tsx", "src/ui/components/Sidebar.tsx", "src/ui/components/BottomStatusBar.tsx", "src/ui/index.css"]
+  },
+  {
+    "id": 12,
+    "name": "observability",
+    "description": "Implement Prometheus metrics exporter in src/api/metrics.py (exposes /metrics endpoint with GPU util, FPS, inference latency, event counts). Add grafana/dashboard.json with pre-built panels for all key metrics.",
+    "depends_on": [11],
+    "test_file": "test_12_observability.py",
+    "output_files": ["src/api/metrics.py", "grafana/dashboard.json", "prometheus.yml"]
+  }
+]

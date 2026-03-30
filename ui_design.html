@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Autonomous Video Intelligence — NextAura</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@300;400;500;600;700&display=swap');
+  :root {
+    --bg:       #F0EAE2;
+    --panel:    #E8E0D6;
+    --surface:  #2A2420;
+    --border:   #B8A89A;
+    --accent:   #B06A4F;
+    --accent2:  #C47A5A;
+    --green:    #5A8A3C;
+    --text:     #2A2420;
+    --subtext:  #7A6A5E;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Inter', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans);
+         min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* ── Top bar ── */
+  .topbar {
+    height: 44px; background: var(--bg); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 1.2rem;
+    font-family: var(--mono); font-size: .82rem;
+  }
+  .topbar-title { font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 1.2rem;
+                  font-size: .78rem; color: var(--subtext); }
+  .status-badge { display: inline-flex; align-items: center; gap: .4rem;
+                  padding: .2rem .6rem; border: 1px solid var(--border); border-radius: 3px;
+                  font-size: .72rem; font-family: var(--mono); }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .status-dot.green { background: var(--green); }
+  .status-dot.orange { background: var(--accent); }
+
+  /* ── Shell ── */
+  .shell { display: grid; grid-template-columns: 170px 1fr; flex: 1; overflow: hidden; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    background: var(--bg); border-right: 1px solid var(--border);
+    padding: .8rem 0; overflow-y: auto;
+  }
+  .sb-section { padding: .5rem 1rem .2rem; font-size: .62rem; font-weight: 700;
+                letter-spacing: .14em; text-transform: uppercase; color: var(--subtext); }
+  .sb-item {
+    display: block; padding: .32rem 1rem; font-size: .82rem; color: var(--text);
+    text-decoration: none; cursor: pointer; border-left: 3px solid transparent;
+    transition: all .1s;
+  }
+  .sb-item:hover { background: var(--panel); }
+  .sb-item.active { border-left-color: var(--accent); color: var(--accent);
+                    font-weight: 600; background: var(--panel); }
+
+  /* ── Main content ── */
+  .main { display: grid; grid-template-columns: 1fr 300px 260px;
+          grid-template-rows: 1fr auto; overflow: hidden; }
+
+  /* ── Camera grid ── */
+  .cam-area { padding: 1rem; display: flex; flex-direction: column; gap: .6rem;
+              grid-row: 1; grid-column: 1; overflow: hidden; }
+  .cam-area-title { font-size: .78rem; font-weight: 700; letter-spacing: .1em;
+                    text-transform: uppercase; color: var(--text); }
+  .cam-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; flex: 1; }
+  .cam-tile {
+    background: var(--surface); border-radius: 4px; position: relative;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .cam-header { padding: .35rem .6rem; font-family: var(--mono); font-size: .72rem;
+                font-weight: 600; color: #E8E0D6; letter-spacing: .08em;
+                border-bottom: 1px solid rgba(176,106,79,.3); }
+  .cam-body { flex: 1; position: relative; min-height: 160px; }
+
+  /* Detection boxes — wireframe style */
+  .det {
+    position: absolute; border: 1.5px solid var(--accent2);
+    display: flex; flex-direction: column; align-items: flex-start;
+  }
+  .det-label {
+    background: var(--accent); color: #fff; font-family: var(--mono);
+    font-size: .6rem; font-weight: 600; padding: .1rem .35rem;
+    letter-spacing: .04em; white-space: nowrap;
+  }
+  /* Wireframe silhouettes via CSS shapes */
+  .silhouette {
+    position: absolute; opacity: .7;
+  }
+  .silhouette svg { width: 100%; height: 100%; }
+  .silhouette svg path, .silhouette svg line, .silhouette svg circle,
+  .silhouette svg rect, .silhouette svg ellipse, .silhouette svg polygon,
+  .silhouette svg polyline {
+    stroke: var(--accent2); fill: none; stroke-width: 1.2;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .silhouette svg .fill-hint { fill: rgba(196,122,90,.06); }
+
+  /* ── Live events ── */
+  .events-panel { grid-row: 1; grid-column: 2; border-left: 1px solid var(--border);
+                  display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+  .events-title { padding: .75rem .8rem .4rem; font-size: .82rem; font-weight: 700;
+                  letter-spacing: .1em; text-transform: uppercase; }
+  .events-list { flex: 1; overflow-y: auto; }
+  .ev-row {
+    display: grid; grid-template-columns: 70px 60px 1fr 44px;
+    align-items: center; padding: .35rem .8rem; gap: .3rem;
+    border-bottom: 1px solid rgba(184,168,154,.3);
+    font-size: .76rem;
+  }
+  .ev-row:hover { background: var(--panel); }
+  .ev-time { font-family: var(--mono); font-size: .72rem; color: var(--subtext); }
+  .ev-cam  { font-family: var(--mono); font-size: .72rem; font-weight: 600;
+             color: var(--accent); }
+  .ev-type { font-size: .74rem; color: var(--text); text-transform: uppercase;
+             font-weight: 500; }
+  .ev-conf { font-family: var(--mono); font-size: .74rem; font-weight: 600;
+             color: var(--green); text-align: right; }
+
+  /* ── Stats panel ── */
+  .stats-panel { grid-row: 1; grid-column: 3; border-left: 1px solid var(--border);
+                 display: flex; flex-direction: column; gap: 0; background: var(--bg);
+                 overflow-y: auto; }
+  .stat-card {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 1rem .8rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .stat-card:last-child { border-bottom: none; }
+  .stat-val { font-size: 2.4rem; font-weight: 300; color: var(--text);
+              line-height: 1; font-family: var(--sans); }
+  .stat-label { font-size: .72rem; font-weight: 700; letter-spacing: .12em;
+                text-transform: uppercase; color: var(--text); margin-top: .3rem; }
+  .stat-sub { font-size: .65rem; color: var(--subtext); margin-top: .15rem; }
+
+  /* ── Bottom bar ── */
+  .bottombar {
+    grid-column: 1 / -1; grid-row: 2;
+    height: 36px; background: var(--bg); border-top: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 1rem;
+    font-family: var(--mono); font-size: .72rem; color: var(--subtext);
+    gap: 2rem;
+  }
+  .bottombar-title { font-weight: 600; color: var(--text); letter-spacing: .1em;
+                     text-transform: uppercase; margin-right: auto; }
+  .bb-metric { display: flex; align-items: center; gap: .3rem; }
+  .bb-icon { font-size: .7rem; }
+</style>
+</head>
+<body>
+
+<!-- ── Top bar ── -->
+<div class="topbar">
+  <span class="topbar-title">Video Intelligence</span>
+  <div class="topbar-right">
+    <span>2026-03-30&nbsp;&nbsp;14:32:45</span>
+    <span class="status-badge"><span class="status-dot green"></span> GPU ACTIVE</span>
+    <span class="status-badge"><span class="status-dot orange"></span> 4 STREAMS</span>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- ── Sidebar ── -->
+  <div class="sidebar">
+    <div class="sb-section">Cameras</div>
+    <a class="sb-item">Overview</a>
+    <a class="sb-item active">Camera Grid</a>
+    <a class="sb-item">PTZ Controls</a>
+    <a class="sb-item">Heatmaps</a>
+    <a class="sb-item">Recordings</a>
+
+    <div class="sb-section">Events</div>
+    <a class="sb-item">Live Feed</a>
+    <a class="sb-item">Search</a>
+    <a class="sb-item">Log</a>
+    <a class="sb-item">Reporting</a>
+    <a class="sb-item">Exports</a>
+
+    <div class="sb-section">Analytics</div>
+    <a class="sb-item">Dashboard</a>
+    <a class="sb-item">Models</a>
+    <a class="sb-item">Rules</a>
+    <a class="sb-item">Integrations</a>
+
+    <div class="sb-section">Alerts</div>
+    <a class="sb-item">Notifications</a>
+    <a class="sb-item">Thresholds</a>
+    <a class="sb-item">Contacts</a>
+
+    <div class="sb-section">Settings</div>
+    <a class="sb-item">System</a>
+    <a class="sb-item">User</a>
+    <a class="sb-item">Network</a>
+    <a class="sb-item">License</a>
+    <a class="sb-item">About</a>
+  </div>
+
+  <!-- ── Main ── -->
+  <div class="main">
+
+    <!-- Camera grid -->
+    <div class="cam-area">
+      <div class="cam-area-title">Active Feeds</div>
+      <div class="cam-grid">
+        <!-- CAM 01 -->
+        <div class="cam-tile">
+          <div class="cam-header">CAM 01</div>
+          <div class="cam-body">
+            <div class="det" style="top:18%;left:8%;width:70px;height:120px">
+              <span class="det-label">TRACK ID: 2345 - PERSON</span>
+            </div>
+            <div class="silhouette" style="top:22%;left:12%;width:55px;height:105px">
+              <svg viewBox="0 0 55 110">
+                <!-- Head -->
+                <ellipse cx="27" cy="10" rx="8" ry="9.5"/>
+                <path d="M22 5 Q27 0 32 5"/><!-- hair line -->
+                <!-- Neck -->
+                <line x1="27" y1="19" x2="27" y2="24"/>
+                <!-- Torso -->
+                <path d="M17 24 L37 24 L35 55 L19 55 Z" class="fill-hint"/>
+                <!-- Shoulders -->
+                <path d="M17 24 Q14 25 10 30"/>
+                <path d="M37 24 Q40 25 44 30"/>
+                <!-- Left arm -->
+                <path d="M10 30 L7 46 L12 52"/>
+                <ellipse cx="12" cy="53" rx="3" ry="2.5"/><!-- hand -->
+                <!-- Right arm -->
+                <path d="M44 30 L47 46 L42 52"/>
+                <ellipse cx="42" cy="53" rx="3" ry="2.5"/>
+                <!-- Hips -->
+                <path d="M19 55 L16 58 L38 58 L35 55"/>
+                <!-- Left leg -->
+                <path d="M22 58 L18 78 L17 95"/>
+                <path d="M17 95 L12 98 L20 98" /><!-- shoe -->
+                <!-- Right leg -->
+                <path d="M32 58 L36 78 L37 95"/>
+                <path d="M37 95 L34 98 L42 98"/><!-- shoe -->
+                <!-- Knee joints -->
+                <circle cx="18" cy="78" r="1.5"/>
+                <circle cx="36" cy="78" r="1.5"/>
+              </svg>
+            </div>
+            <div class="det" style="top:30%;left:38%;width:160px;height:80px">
+              <span class="det-label">TRACK ID: 2346 - VEHICLE</span>
+            </div>
+            <div class="silhouette" style="top:38%;left:42%;width:145px;height:65px">
+              <svg viewBox="0 0 150 68">
+                <!-- Body -->
+                <path d="M8 28 L5 52 Q5 58 12 58 L138 58 Q145 58 145 52 L142 28 Q140 24 135 24 L15 24 Q10 24 8 28" class="fill-hint"/>
+                <!-- Roof / cabin -->
+                <path d="M30 24 L38 8 Q40 5 44 5 L100 5 Q104 5 106 8 L114 24"/>
+                <!-- Windshield -->
+                <path d="M40 10 L36 22 L68 22 L68 10 Z"/>
+                <path d="M72 10 L72 22 L108 22 L104 10 Z"/>
+                <!-- Door lines -->
+                <line x1="68" y1="24" x2="68" y2="52"/>
+                <line x1="95" y1="24" x2="95" y2="52"/>
+                <!-- Door handle -->
+                <line x1="72" y1="38" x2="78" y2="38"/>
+                <line x1="99" y1="38" x2="105" y2="38"/>
+                <!-- Headlights -->
+                <ellipse cx="12" cy="40" rx="4" ry="6"/>
+                <ellipse cx="140" cy="40" rx="4" ry="6"/>
+                <!-- Bumper -->
+                <path d="M10 52 L5 56 L145 56 L140 52"/>
+                <!-- Wheels -->
+                <circle cx="35" cy="58" r="9"/>
+                <circle cx="35" cy="58" r="5"/>
+                <circle cx="115" cy="58" r="9"/>
+                <circle cx="115" cy="58" r="5"/>
+                <!-- Wheel well arches -->
+                <path d="M22 52 Q35 44 48 52"/>
+                <path d="M102 52 Q115 44 128 52"/>
+                <!-- Side mirror -->
+                <path d="M8 28 L3 26 L3 32 L8 30"/>
+                <path d="M142 28 L147 26 L147 32 L142 30"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- CAM 02 -->
+        <div class="cam-tile">
+          <div class="cam-header">CAM 02</div>
+          <div class="cam-body">
+            <div class="det" style="top:8%;left:50%;width:130px;height:60px">
+              <span class="det-label">TRACK ID: 2348 - BUS</span>
+            </div>
+            <div class="silhouette" style="top:14%;left:52%;width:130px;height:55px">
+              <svg viewBox="0 0 140 58">
+                <!-- Bus body -->
+                <path d="M5 8 Q5 3 10 3 L130 3 Q135 3 135 8 L135 48 Q135 52 130 52 L10 52 Q5 52 5 48 Z" class="fill-hint"/>
+                <!-- Windows row -->
+                <rect x="10" y="8" width="18" height="16" rx="2"/>
+                <rect x="32" y="8" width="18" height="16" rx="2"/>
+                <rect x="54" y="8" width="18" height="16" rx="2"/>
+                <rect x="76" y="8" width="18" height="16" rx="2"/>
+                <rect x="98" y="8" width="18" height="16" rx="2"/>
+                <!-- Door -->
+                <rect x="120" y="8" width="12" height="38" rx="2"/>
+                <circle cx="124" cy="28" r="1.5"/><!-- handle -->
+                <!-- Horizontal trim line -->
+                <line x1="5" y1="28" x2="118" y2="28"/>
+                <!-- Headlights -->
+                <rect x="2" y="32" width="4" height="8" rx="1"/>
+                <rect x="134" y="32" width="4" height="8" rx="1"/>
+                <!-- Bumper -->
+                <line x1="5" y1="52" x2="135" y2="52"/>
+                <!-- Wheels -->
+                <circle cx="28" cy="52" r="7"/>
+                <circle cx="28" cy="52" r="4"/>
+                <circle cx="112" cy="52" r="7"/>
+                <circle cx="112" cy="52" r="4"/>
+                <!-- Wheel wells -->
+                <path d="M18 48 Q28 40 38 48"/>
+                <path d="M102 48 Q112 40 122 48"/>
+                <!-- Roof rack lines -->
+                <line x1="15" y1="3" x2="125" y2="3"/>
+                <line x1="30" y1="1" x2="30" y2="3"/>
+                <line x1="70" y1="1" x2="70" y2="3"/>
+                <line x1="110" y1="1" x2="110" y2="3"/>
+              </svg>
+            </div>
+            <div class="det" style="top:32%;left:18%;width:100px;height:100px">
+              <span class="det-label">TRACK ID: 2347 - CYCLIST</span>
+            </div>
+            <div class="silhouette" style="top:40%;left:22%;width:90px;height:90px">
+              <svg viewBox="0 0 90 90">
+                <!-- Rear wheel -->
+                <circle cx="20" cy="62" r="15"/>
+                <circle cx="20" cy="62" r="10"/>
+                <circle cx="20" cy="62" r="2"/><!-- hub -->
+                <!-- Spokes rear -->
+                <line x1="20" y1="48" x2="20" y2="52"/>
+                <line x1="20" y1="72" x2="20" y2="76"/>
+                <line x1="6" y1="62" x2="10" y2="62"/>
+                <line x1="30" y1="62" x2="34" y2="62"/>
+                <!-- Front wheel -->
+                <circle cx="68" cy="62" r="15"/>
+                <circle cx="68" cy="62" r="10"/>
+                <circle cx="68" cy="62" r="2"/><!-- hub -->
+                <!-- Spokes front -->
+                <line x1="68" y1="48" x2="68" y2="52"/>
+                <line x1="68" y1="72" x2="68" y2="76"/>
+                <line x1="54" y1="62" x2="58" y2="62"/>
+                <line x1="78" y1="62" x2="82" y2="62"/>
+                <!-- Frame -->
+                <line x1="20" y1="62" x2="42" y2="40"/><!-- seat stay -->
+                <line x1="42" y1="40" x2="68" y2="62"/><!-- down tube -->
+                <line x1="42" y1="40" x2="42" y2="48"/><!-- seat tube -->
+                <line x1="42" y1="48" x2="20" y2="62"/><!-- chain stay -->
+                <line x1="42" y1="40" x2="58" y2="36"/><!-- top tube -->
+                <line x1="58" y1="36" x2="68" y2="62"/><!-- fork -->
+                <!-- Handlebars -->
+                <path d="M56 32 Q58 30 62 32"/>
+                <line x1="58" y1="36" x2="58" y2="32"/>
+                <!-- Seat -->
+                <path d="M38 39 L46 39"/>
+                <!-- Rider torso -->
+                <path d="M42 38 L48 22"/>
+                <!-- Rider head -->
+                <ellipse cx="50" cy="16" rx="6" ry="7"/>
+                <path d="M45 12 Q50 8 55 12"/><!-- helmet -->
+                <!-- Arms -->
+                <path d="M47 24 L56 32"/>
+                <!-- Legs -->
+                <path d="M42 42 L35 55 L20 62"/>
+                <path d="M42 42 L50 55 L42 62"/>
+                <!-- Pedals -->
+                <line x1="28" y1="58" x2="34" y2="66"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- CAM 03 -->
+        <div class="cam-tile">
+          <div class="cam-header">CAM 03</div>
+          <div class="cam-body">
+            <div class="det" style="top:20%;left:15%;width:80px;height:120px">
+              <span class="det-label">TRACK ID: 2349 - PERSON</span>
+            </div>
+            <div class="silhouette" style="top:26%;left:20%;width:60px;height:105px">
+              <svg viewBox="0 0 55 110">
+                <!-- Head -->
+                <ellipse cx="27" cy="10" rx="8" ry="9.5"/>
+                <path d="M20 7 Q27 1 34 7"/><!-- hair -->
+                <!-- Neck -->
+                <line x1="27" y1="19" x2="27" y2="24"/>
+                <!-- Torso with shape -->
+                <path d="M17 24 L37 24 L36 42 L34 55 L20 55 L18 42 Z" class="fill-hint"/>
+                <!-- Collar line -->
+                <path d="M22 24 L27 28 L32 24"/>
+                <!-- Shoulders -->
+                <path d="M17 24 Q13 26 10 32"/>
+                <path d="M37 24 Q41 26 44 32"/>
+                <!-- Left arm -->
+                <path d="M10 32 L6 48"/>
+                <circle cx="8" cy="40" r="1.2"/><!-- elbow -->
+                <path d="M6 48 L10 55"/>
+                <ellipse cx="10" cy="56" rx="3" ry="2.5"/>
+                <!-- Right arm -->
+                <path d="M44 32 L48 48"/>
+                <circle cx="46" cy="40" r="1.2"/>
+                <path d="M48 48 L44 55"/>
+                <ellipse cx="44" cy="56" rx="3" ry="2.5"/>
+                <!-- Belt -->
+                <line x1="19" y1="55" x2="35" y2="55"/>
+                <!-- Left leg -->
+                <path d="M23 55 L20 76 L18 95"/>
+                <circle cx="20" cy="76" r="1.5"/><!-- knee -->
+                <path d="M18 95 L13 99 L22 99"/>
+                <!-- Right leg -->
+                <path d="M31 55 L34 76 L36 95"/>
+                <circle cx="34" cy="76" r="1.5"/>
+                <path d="M36 95 L32 99 L40 99"/>
+              </svg>
+            </div>
+            <div class="det" style="top:55%;left:30%;width:100px;height:70px">
+              <span class="det-label">TRACK ID: 2350 - BAG</span>
+            </div>
+            <div class="silhouette" style="top:60%;left:38%;width:60px;height:55px">
+              <svg viewBox="0 0 60 58">
+                <!-- Bag body -->
+                <path d="M8 14 Q6 14 6 18 L6 48 Q6 54 12 54 L48 54 Q54 54 54 48 L54 18 Q54 14 52 14 Z" class="fill-hint"/>
+                <!-- Handle -->
+                <path d="M20 14 Q20 4 30 4 Q40 4 40 14"/>
+                <!-- Strap thickness -->
+                <path d="M22 14 Q22 6 30 6 Q38 6 38 14"/>
+                <!-- Flap -->
+                <path d="M10 14 L50 14 L50 22 Q30 26 10 22 Z"/>
+                <!-- Buckle -->
+                <rect x="26" y="20" width="8" height="6" rx="1"/>
+                <line x1="30" y1="22" x2="30" y2="24"/>
+                <!-- Pocket -->
+                <rect x="14" y="30" width="32" height="16" rx="2"/>
+                <!-- Zipper line -->
+                <line x1="14" y1="38" x2="46" y2="38"/>
+                <circle cx="44" cy="38" r="1.5"/><!-- zipper pull -->
+                <!-- Stitching -->
+                <line x1="10" y1="48" x2="50" y2="48" stroke-dasharray="2 2"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- CAM 04 -->
+        <div class="cam-tile">
+          <div class="cam-header">CAM 04</div>
+          <div class="cam-body">
+            <div class="det" style="top:22%;left:10%;width:160px;height:85px">
+              <span class="det-label">TRACK ID: 2351 - VEHICLE</span>
+            </div>
+            <div class="silhouette" style="top:30%;left:14%;width:145px;height:65px">
+              <svg viewBox="0 0 150 68">
+                <!-- SUV body -->
+                <path d="M8 28 L5 50 Q5 56 12 56 L138 56 Q145 56 145 50 L142 28 Q140 24 135 24 L15 24 Q10 24 8 28" class="fill-hint"/>
+                <!-- Roof -->
+                <path d="M25 24 L32 10 Q34 6 38 6 L108 6 Q112 6 114 10 L120 24"/>
+                <!-- Windshield -->
+                <path d="M35 12 L30 22 L65 22 L65 12 Z"/>
+                <!-- Rear window -->
+                <path d="M80 12 L80 22 L116 22 L112 12 Z"/>
+                <!-- Side windows -->
+                <rect x="68" y="12" width="10" height="10" rx="1"/>
+                <!-- Door lines -->
+                <line x1="65" y1="24" x2="65" y2="50"/>
+                <line x1="95" y1="24" x2="95" y2="50"/>
+                <!-- Door handles -->
+                <line x1="70" y1="36" x2="78" y2="36"/>
+                <line x1="100" y1="36" x2="108" y2="36"/>
+                <!-- Headlights -->
+                <path d="M5 34 Q2 38 5 42"/>
+                <path d="M145 34 Q148 38 145 42"/>
+                <!-- Bumper -->
+                <path d="M10 50 L5 54 L145 54 L140 50"/>
+                <!-- Wheels -->
+                <circle cx="35" cy="56" r="9"/>
+                <circle cx="35" cy="56" r="6"/>
+                <circle cx="35" cy="56" r="2"/><!-- hub -->
+                <circle cx="115" cy="56" r="9"/>
+                <circle cx="115" cy="56" r="6"/>
+                <circle cx="115" cy="56" r="2"/>
+                <!-- Wheel arches -->
+                <path d="M22 50 Q35 42 48 50"/>
+                <path d="M102 50 Q115 42 128 50"/>
+                <!-- Side mirrors -->
+                <path d="M8 26 L3 24 L3 30 L8 28"/>
+                <path d="M142 26 L147 24 L147 30 L142 28"/>
+              </svg>
+            </div>
+            <div class="det" style="top:30%;left:65%;width:80px;height:110px">
+              <span class="det-label">TRACK ID: 2352 - PERSON</span>
+            </div>
+            <div class="silhouette" style="top:38%;left:68%;width:55px;height:95px">
+              <svg viewBox="0 0 55 110">
+                <!-- Head -->
+                <ellipse cx="27" cy="10" rx="8" ry="9.5"/>
+                <path d="M21 6 Q27 0 33 6"/><!-- hair -->
+                <!-- Neck -->
+                <line x1="27" y1="19" x2="27" y2="24"/>
+                <!-- Torso -->
+                <path d="M17 24 L37 24 L35 55 L19 55 Z" class="fill-hint"/>
+                <path d="M22 24 L27 28 L32 24"/><!-- collar -->
+                <!-- Shoulders -->
+                <path d="M17 24 Q13 26 10 32"/>
+                <path d="M37 24 Q41 26 44 32"/>
+                <!-- Left arm (raised, pointing) -->
+                <path d="M10 32 L4 42"/>
+                <circle cx="7" cy="37" r="1.2"/>
+                <path d="M4 42 L2 48"/>
+                <path d="M2 48 L0 46 L2 50"/><!-- hand pointing -->
+                <!-- Right arm -->
+                <path d="M44 32 L48 46"/>
+                <circle cx="46" cy="39" r="1.2"/>
+                <path d="M48 46 L45 54"/>
+                <ellipse cx="45" cy="55" rx="3" ry="2.5"/>
+                <!-- Belt -->
+                <line x1="19" y1="55" x2="35" y2="55"/>
+                <!-- Left leg (walking stride) -->
+                <path d="M23 55 L18 75 L16 95"/>
+                <circle cx="18" cy="75" r="1.5"/>
+                <path d="M16 95 L11 99 L20 99"/>
+                <!-- Right leg -->
+                <path d="M31 55 L36 75 L38 95"/>
+                <circle cx="36" cy="75" r="1.5"/>
+                <path d="M38 95 L34 99 L42 99"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live events -->
+    <div class="events-panel">
+      <div class="events-title">Live Events</div>
+      <div class="events-list">
+        <div class="ev-row"><span class="ev-time">14:32:43</span><span class="ev-cam">CAM 01</span><span class="ev-type">Person Detected</span><span class="ev-conf">99.8%</span></div>
+        <div class="ev-row"><span class="ev-time">14:32:41</span><span class="ev-cam">CAM 04</span><span class="ev-type">Vehicle Detected</span><span class="ev-conf">97.5%</span></div>
+        <div class="ev-row"><span class="ev-time">14:32:39</span><span class="ev-cam">CAM 02</span><span class="ev-type">Bus Detected</span><span class="ev-conf">98.9%</span></div>
+        <div class="ev-row"><span class="ev-time">14:32:38</span><span class="ev-cam">CAM 01</span><span class="ev-type">Person Detected</span><span class="ev-conf">99.8%</span></div>
+        <div class="ev-row"><span class="ev-time">14:32:35</span><span class="ev-cam">CAM 01</span><span class="ev-type">Vehicle Detected</span><span class="ev-conf">99.9%</span></div>
+        <div class="ev-row"><span class="ev-time">14:32:48</span><span class="ev-cam">CAM 04</span><span class="ev-type">Vehicle Detected</span><span class="ev-conf">97.5%</span></div>
+        <div class="ev-row"><span class="ev-time">14:32:47</span><span class="ev-cam">CAM 01</span><span class="ev-type">Person Detected</span><span class="ev-conf">99.8%</span></div>
+        <div class="ev-row"><span class="ev-time">14:32:46</span><span class="ev-cam">CAM 04</span><span class="ev-type">Person Detected</span><span class="ev-conf">97.5%</span></div>
+        <div class="ev-row"><span class="ev-time">14:32:35</span><span class="ev-cam">CAM 04</span><span class="ev-type">Vehicle Detected</span><span class="ev-conf">97.5%</span></div>
+        <div class="ev-row"><span class="ev-time">14:32:39</span><span class="ev-cam">CAM 02</span><span class="ev-type">Bus Detected</span><span class="ev-conf">98.9%</span></div>
+        <div class="ev-row"><span class="ev-time">14:32:37</span><span class="ev-cam">CAM 02</span><span class="ev-type">Bus Detected</span><span class="ev-conf">98.9%</span></div>
+      </div>
+    </div>
+
+    <!-- Stats panel -->
+    <div class="stats-panel">
+      <div class="stat-card">
+        <div class="stat-val">4</div>
+        <div class="stat-label">Active Cameras</div>
+        <div class="stat-sub">Streams currently processing</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">1,247</div>
+        <div class="stat-label">Events Today</div>
+        <div class="stat-sub">Total detections since 00:00</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">99.2ms</div>
+        <div class="stat-label">Inference Latency</div>
+        <div class="stat-sub">Average model processing time</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">94.7%</div>
+        <div class="stat-label">Detection Confidence</div>
+        <div class="stat-sub">Mean score across all events</div>
+      </div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="bottombar">
+      <span class="bottombar-title">Autonomous Video Intelligence</span>
+      <span class="bb-metric"><span class="bb-icon">~</span> FPS: 59.9</span>
+      <span class="bb-metric"><span class="bb-icon">&#9881;</span> GPU UTIL: 78%</span>
+      <span class="bb-metric"><span class="bb-icon">&#10023;</span> KAFKA LAG: 2ms</span>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /shell -->
+</body>
+</html>

@@ -1,0 +1,62 @@
+graph TD
+    %% ── Layer 0: Infrastructure ──
+    A[WSL2 GPU Environment] --> B[CUDA / PyTorch Runtime]
+    A --> C[Kafka Broker]
+    A --> D[Redis Cache]
+    A --> E[TimescaleDB]
+
+    %% ── Layer 1: Ingestion ──
+    B --> F[Video Ingestion Service\nGStreamer / DeepStream]
+    C --> F
+
+    %% ── Layer 2: Detection ──
+    F --> G[Object Detection Engine\nYOLOv8 / TensorRT]
+    B --> G
+
+    %% ── Layer 3: Tracking ──
+    G --> H[Multi-Object Tracker\nByteTrack / SAM2]
+    D --> H
+
+    %% ── Layer 4: Event Bus ──
+     H --> I[EventPublisher
+Kafka Producer]
+    C --> I
+
+    %% ── Layer 5: Persistence ──
+     I --> J[EventConsumer
+TimescaleDB Sink]
+    E --> J
+
+    %% ── Layer 6: Analytics ──
+    J --> K[Analytics Aggregator\nConfidence / FPS / Latency]
+    E --> K
+
+    %% ── Layer 7: API ──
+    K --> L[REST API Server\nFastAPI]
+    J --> L
+    H --> L
+
+    %% ── Layer 8: Streaming ──
+     F --> M[StreamServer
+LiveKit / GStreamer]
+    H --> M
+
+    %% ── Layer 9: WebSocket ──
+    I --> N[WSGateway
+FastAPI WS]
+    L --> N
+
+    %% ── Layer 10: UI ──
+    L --> O[Frontend Dashboard\nReact + IBM Plex Mono]
+    N --> O
+    M --> O
+
+    %% ── Layer 11: Observability ──
+    L --> P[Prometheus Metrics Exporter]
+    P --> Q[Grafana Dashboard]
+
+    style A fill:#2A2420,color:#F0EAE2,stroke:#C47A5A
+    style B fill:#2A2420,color:#F0EAE2,stroke:#C47A5A
+    style G fill:#B06A4F,color:#fff,stroke:#C47A5A
+    style H fill:#B06A4F,color:#fff,stroke:#C47A5A
+    style O fill:#5A8A3C,color:#fff,stroke:#5A8A3C

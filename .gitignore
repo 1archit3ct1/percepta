@@ -1,0 +1,62 @@
+# ── NextAura Security .gitignore ──────────────────────────────────────────────
+# This file MUST be present in every repo root. DO NOT remove any entry.
+
+# ── Environment & Secrets ─────────────────────────────────────────────────────
+.env
+.env.*
+.env.local
+.env.production
+.env.staging
+!.env.template
+!.env.example
+
+# ── Private Keys & Certificates ───────────────────────────────────────────────
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+*.ppk
+
+# ── Cloud Provider Configs ────────────────────────────────────────────────────
+.aws/
+.azure/
+.ibmcloud/
+.aliyun/
+.oci/
+.config/gcloud/
+terraform.tfstate
+terraform.tfstate.backup
+*.tfvars
+
+# ── Vault / Credential Files ─────────────────────────────────────────────────
+**/vault/**
+**/credentials/**
+**/secrets/**
+NXTAUra*.md
+*credentials*.md
+*secrets*.md
+**/InitialSoftwareInfo/**
+
+# ── Node / Python / Build ────────────────────────────────────────────────────
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+dist/
+build/
+.next/
+.vercel/
+.cache/
+
+# ── OS / IDE ──────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/settings.json
+.idea/
+*.swp
+*.swo

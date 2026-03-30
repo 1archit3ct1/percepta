@@ -1,0 +1,41 @@
+{
+  "title": "Autonomous Video Intelligence",
+  "panels": [
+    {
+      "title": "FPS per Camera",
+      "type": "graph",
+      "targets": [
+        {
+          "expr": "avi_fps"
+        }
+      ]
+    },
+    {
+      "title": "GPU Utilization %",
+      "type": "gauge",
+      "targets": [
+        {
+          "expr": "avi_gpu_utilization"
+        }
+      ]
+    },
+    {
+      "title": "Inference Latency p95",
+      "type": "graph",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, avi_inference_latency_ms_bucket)"
+        }
+      ]
+    },
+    {
+      "title": "Detection Events/min",
+      "type": "graph",
+      "targets": [
+        {
+          "expr": "rate(avi_detection_events_total[1m])"
+        }
+      ]
+    }
+  ]
+}

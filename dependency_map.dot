@@ -1,0 +1,76 @@
+digraph repo06_dag {
+    rankdir=TB;
+    node [shape=box, style="rounded,filled", fontname="IBM Plex Mono", fontsize=10];
+    edge [color="#C47A5A"];
+
+    // Layer 0 — Infrastructure
+    WSL2_GPU       [label="WSL2 GPU Environment",         fillcolor="#2A2420", fontcolor="#F0EAE2"];
+    CUDA           [label="CUDA / PyTorch Runtime",        fillcolor="#2A2420", fontcolor="#F0EAE2"];
+    Kafka          [label="Kafka Broker",                  fillcolor="#2A2420", fontcolor="#F0EAE2"];
+    Redis          [label="Redis Cache",                   fillcolor="#2A2420", fontcolor="#F0EAE2"];
+    TimescaleDB    [label="TimescaleDB",                   fillcolor="#2A2420", fontcolor="#F0EAE2"];
+
+    // Layer 1 — Ingestion
+    Ingestion      [label="Video Ingestion Service\n(GStreamer/DeepStream)", fillcolor="#3D3028", fontcolor="#F0EAE2"];
+
+    // Layer 2 — Detection
+    Detection      [label="Object Detection Engine\n(YOLOv8/TensorRT)",     fillcolor="#B06A4F", fontcolor="#fff"];
+
+    // Layer 3 — Tracking
+    Tracker        [label="Multi-Object Tracker\n(ByteTrack/SAM2)",          fillcolor="#B06A4F", fontcolor="#fff"];
+
+    // Layer 4 — Event Bus
+    EventPublisher [label="Event Publisher\n(Kafka Producer)",               fillcolor="#3D3028", fontcolor="#F0EAE2"];
+
+    // Layer 5 — Persistence
+    EventConsumer  [label="Event Consumer + Writer\n(TimescaleDB Sink)",     fillcolor="#3D3028", fontcolor="#F0EAE2"];
+
+    // Layer 6 — Analytics
+    Analytics      [label="Analytics Aggregator\n(Confidence/FPS/Latency)", fillcolor="#3D3028", fontcolor="#F0EAE2"];
+
+    // Layer 7 — API
+    API            [label="REST API Server\n(FastAPI)",                      fillcolor="#7A6A5E", fontcolor="#fff"];
+
+    // Layer 8 — Streaming
+    StreamServer   [label="RTSP/WebRTC Stream Server\n(LiveKit/GStreamer)",  fillcolor="#3D3028", fontcolor="#F0EAE2"];
+
+    // Layer 9 — WebSocket
+    WSGateway      [label="WebSocket Event Gateway\n(FastAPI WS)",           fillcolor="#3D3028", fontcolor="#F0EAE2"];
+
+    // Layer 10 — UI
+    Frontend       [label="Frontend Dashboard\n(React + IBM Plex Mono)",     fillcolor="#5A8A3C", fontcolor="#fff"];
+
+    // Layer 11 — Observability
+    Prometheus     [label="Prometheus Metrics",                              fillcolor="#3D3028", fontcolor="#F0EAE2"];
+    Grafana        [label="Grafana Dashboard",                               fillcolor="#3D3028", fontcolor="#F0EAE2"];
+
+    // Edges
+    WSL2_GPU    -> CUDA;
+    WSL2_GPU    -> Kafka;
+    WSL2_GPU    -> Redis;
+    WSL2_GPU    -> TimescaleDB;
+    CUDA        -> Ingestion;
+    Kafka       -> Ingestion;
+    Ingestion   -> Detection;
+    CUDA        -> Detection;
+    Detection   -> Tracker;
+    Redis       -> Tracker;
+    Tracker     -> EventPublisher;
+    Kafka       -> EventPublisher;
+    EventPublisher -> EventConsumer;
+    TimescaleDB -> EventConsumer;
+    EventConsumer -> Analytics;
+    TimescaleDB -> Analytics;
+    Analytics   -> API;
+    EventConsumer -> API;
+    Tracker     -> API;
+    Ingestion   -> StreamServer;
+    Tracker     -> StreamServer;
+    EventPublisher -> WSGateway;
+    API         -> WSGateway;
+    API         -> Frontend;
+    WSGateway   -> Frontend;
+    StreamServer -> Frontend;
+    API         -> Prometheus;
+    Prometheus  -> Grafana;
+}

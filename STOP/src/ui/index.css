@@ -1,0 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@300;400;500;600;700&display=swap');
+:root {
+  --bg: #F0EAE2;
+  --surface: #2A2420;
+  --accent: #C47A5A;
+  --green: #5A8A3C;
+  --text: #2A2420;
+  --border: #B8A89A;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; }
